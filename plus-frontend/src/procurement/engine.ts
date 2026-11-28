@@ -27,6 +27,13 @@ import type { OfflineDb } from '../offline/db';
 import { dispatch } from '../offline/bridge';
 import { SERVER_BUNDLE } from '../generated/engineBundle';
 import { seedProcurementMaster, createProcurementDocuments } from './data';
+import {
+  migrateItemCatalog,
+  needsCatalogMigration,
+  type CatalogMigrationResult,
+  type CatalogMigrationSource,
+} from '../offline/itemCatalogMigration';
+import { ITEM_CATALOG } from '../generated/engineBundle';
 import { todayIso } from '../lib/api';
 
 export const PROCUREMENT_NAMESPACE = 'procurement';
@@ -34,6 +41,15 @@ export const PROCUREMENT_PREFIX = '/procurement';
 
 /** هل اكتملت المرحلة الثانية لهذه الجلسة؟ (للتشخيص فقط) */
 let documentsReady = false;
+
+/**
+ * نتيجة ترحيل كتالوج الأصناف في هذه القاعدة — `null` قبل التهيئة.
+ * تُعرض للتشخيص، ويقرأها الفحص للتأكد أن الترحيل حدث فعلاً لا نظرياً.
+ */
+let catalogMigration: CatalogMigrationResult | null = null;
+export function procurementCatalogMigration() {
+  return catalogMigration;
+}
 export function procurementDocumentsReady() {
   return documentsReady;
 }
@@ -84,9 +100,35 @@ const CONFIG: EngineConfig = {
 // المشتريات لا إعدادات النظام الكامل.
 registerEngineConfig(CONFIG);
 
-/** يهيّئ محرك موقع المشتريات (المرحلة ١). آمن للاستدعاء مراراً. */
+/**
+ * يهيّئ محرك موقع المشتريات (المرحلة ١). آمن للاستدعاء مراراً.
+ *
+ * بعد فتح القاعدة — وقبل أن تقرأ الواجهة أي صنف — نمرّر ترحيل الكتالوج:
+ * القواعد المحفوظة قبل توحيد الأصناف تحمل ITM-201…206، وبلا هذا الترحيل
+ * سيفتح المستخدم القاعدة القديمة ويعمل عليها بينما الكود كله يتحدث عن
+ * كتالوج آخر. الترحيل مشروح بالتفصيل في `offline/itemCatalogMigration.ts`.
+ */
 export async function initProcurementEngine() {
-  return initOfflineEngine(CONFIG);
+  const state = await initOfflineEngine(CONFIG);
+  if (!catalogMigration) {
+    const catalogSource = ITEM_CATALOG as unknown as CatalogMigrationSource;
+    // الترحيل تغيير بيانات محلي؛ لا نتجاوز قفل الكتابة في تبويب قارئ.
+    // إذا كان تبويب الكاتب قديمَ قاعدةٍ، سيحفظ الترحيل؛ وإذا أُغلق سيُعاد
+    // تحميل هذا التبويب عند انتقال القفل إليه قبل أن يصبح كاتباً.
+    if (!canWrite() && needsCatalogMigration(state.db, catalogSource)) {
+      console.info('[procurement] كتالوج قديم في قاعدة قارئة؛ ينتظر ترحيل تبويب الكاتب.');
+      return state;
+    }
+    catalogMigration = migrateItemCatalog(state.db, catalogSource);
+    if (catalogMigration.migrated) {
+      await state.db.persist();
+      console.info(
+        `[procurement] كتالوج الأصناف وُحِّد: أُنشئت ${catalogMigration.added} بطاقة موحدة، ` +
+          `أُعيد ترقيم ${catalogMigration.remapped} منها، وأُضيفت ${catalogMigration.groupsAdded} مجموعة.`
+      );
+    }
+  }
+  return state;
 }
 
 /**

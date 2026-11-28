@@ -30,11 +30,17 @@
  * برقم من داخل النظام بعد تحميله — لا من هذا الملف.
  */
 
+/** الكتالوج الموحَّد للأصناف — المصدر الوحيد، مشترك مع النظام الكامل */
+import { ITEM_CATALOG } from '../generated/engineBundle';
+import type { CatalogItem } from '../offline/itemCatalogMigration';
+
 /** الحسابات: كود → [الاسم، المجموعة الفرعية، افتتاحي مدين، افتتاحي دائن، نقدي] */
 const ACCOUNTS: [string, string, string, number, number, 0 | 1][] = [
   ['1101', 'الخزينة النقدية الرئيسية', '11', 150000, 0, 1],
   ['1102', 'البنوك والحسابات الجارية', '11', 380000, 0, 1],
   ['1103', 'العملاء (المدينون التجاريون)', '11', 0, 0, 0],
+  // افتتاحي موقع المشتريات (420,000) مستقل عن افتتاحي ERP؛ قاعدة البيانات
+  // والجلسة معزولتان. هوية الأصناف (الكود والاسم) فقط هي المشتركة.
   ['1104', 'المخزون السلعي بالمخازن', '11', 420000, 0, 0],
   ['1201', 'الأثاث والتجهيزات والمعدات المخزنية', '12', 310000, 0, 0],
   ['2101', 'الموردون (الدائنون التجاريون)', '21', 0, 250000, 0],
@@ -53,38 +59,23 @@ const SUPPLIERS: [string, string, string, string, string, string, number][] = [
   ['SUP-003', 'شركة النور للتغليف والورقيات', 'طريق مصر أسيوط الزراعي — ك ٤', 'بني سويف', '082-2451190', 'info@alnoor-paper.eg', 50000],
 ];
 
-/** مجموعات الأصناف */
-const ITEM_GROUPS: [string, string, string][] = [
-  ['GRP-OFF', 'أجهزة ومستلزمات مكتبية', 'حاسبات وطابعات وشاشات ومستلزمات تشغيل'],
-  ['GRP-FUR', 'أثاث وتجهيزات', 'مكاتب وكراسي ووحدات تنظيم'],
-  ['GRP-PKG', 'مواد تغليف وورقيات', 'ورق تصوير ومواد تعبئة ومستهلكات'],
-];
-
 /**
- * الأصناف: الكمية × التكلفة يجب أن يساوي رصيد المخزون (420,000).
- *   126,000 + 126,000 + 60,000 + 60,000 + 24,000 + 24,000
+ * مجموعات الأصناف والأصناف — **من الكتالوج الموحَّد**، لا من قائمة محلية.
+ *
+ * كان هنا كتالوج ثانٍ يستخدم ITM-201…206، بينما النظام الكامل يستخدم
+ * ITM-101…106. الآن بقي الكتالوجان معاً في مصدر موحد، وأُعيد ترقيم أصناف
+ * المشتريات إلى ITM-107…112 حتى لا تتغير هوية صنف ERP أو تضيع السجلات.
+ *
+ * الآن المصدر واحد: plus-backend/src/itemCatalog.js، يصل إلى هنا عبر
+ * ITEM_CATALOG في الحزمة المولَّدة. تعديل بيانات صنف هنا يسري على ERP
+ * والمشتريات، وبوابة المدير تقرأ كتالوج ERP من المسار نفسه.
+ *
+ * كميات الافتتاح تختلف بين القاعدتين المعزولتين؛ الكود والاسم وبيانات
+ * الصنف الرئيسية فقط هي المشتركة. يظل حساب 1104 في هذا الموقع = 420,000.
  */
-const ITEMS: {
-  code: string;
-  name: string;
-  group: string;
-  unit: string;
-  cost: number;
-  price: number;
-  qty: number;
-  demand: number;
-  safety: number;
-  lead: number;
-  eoq: number;
-  rop: number;
-}[] = [
-  { code: 'ITM-201', name: 'طابعة ليزر مكتبية HP LaserJet Pro M404', group: 'GRP-OFF', unit: 'جهاز', cost: 4200, price: 5900, qty: 30, demand: 180, safety: 8, lead: 7, eoq: 25, rop: 14 },
-  { code: 'ITM-202', name: 'حاسب مكتبي Dell OptiPlex 7010', group: 'GRP-OFF', unit: 'جهاز', cost: 9000, price: 12500, qty: 14, demand: 90, safety: 4, lead: 10, eoq: 12, rop: 8 },
-  { code: 'ITM-203', name: 'شاشة عرض 27 بوصة LG IPS', group: 'GRP-OFF', unit: 'شاشة', cost: 3000, price: 4200, qty: 20, demand: 120, safety: 6, lead: 8, eoq: 20, rop: 12 },
-  { code: 'ITM-204', name: 'كرسي مكتبي طبي بدعامة قطنية', group: 'GRP-FUR', unit: 'كرسي', cost: 2500, price: 3600, qty: 24, demand: 150, safety: 10, lead: 12, eoq: 30, rop: 20 },
-  { code: 'ITM-205', name: 'مكتب تنفيذي خشبي ١٨٠ سم', group: 'GRP-FUR', unit: 'قطعة', cost: 6000, price: 8900, qty: 4, demand: 24, safety: 2, lead: 15, eoq: 6, rop: 5 },
-  { code: 'ITM-206', name: 'ورق تصوير A4 — كرتونة ٥ رزم', group: 'GRP-PKG', unit: 'كرتونة', cost: 600, price: 830, qty: 40, demand: 900, safety: 25, lead: 5, eoq: 60, rop: 40 },
-];
+const ITEM_GROUPS = ITEM_CATALOG.ITEM_GROUPS as [string, string, string][];
+
+const ITEMS: CatalogItem[] = ITEM_CATALOG.ITEMS as CatalogItem[];
 
 const BANKS: [string, string, string, number][] = [
   ['EG100002000123440077', 'البنك التجاري الدولي — CIB', 'فرع المنيا الرئيسي', 200000],
@@ -181,7 +172,7 @@ const DOCS = [
       supplier_id: 'SUP-001',
       expected_date: '2026-09-20',
       notes: 'توريد ٦ حاسبات مكتبية لمكتب خدمة العملاء',
-      items: [{ item_code: 'ITM-202', quantity: 6, unit_price: 9000 }],
+      items: [{ item_code: 'ITM-108', quantity: 6, unit_price: 9000 }],
     },
   },
   {
@@ -192,7 +183,7 @@ const DOCS = [
       supplier_id: 'SUP-001',
       payment_method: 'آجل',
       notes: 'استلام توريد الحاسبات بمخزن الإدارة العامة',
-      items: [{ item_code: 'ITM-202', quantity: 6, unit_price: 9000, discount_percent: 0 }],
+      items: [{ item_code: 'ITM-108', quantity: 6, unit_price: 9000, discount_percent: 0 }],
     },
   },
   {
@@ -203,7 +194,7 @@ const DOCS = [
       supplier_id: 'SUP-003',
       expected_date: '2026-10-18',
       notes: 'ورق تصوير لتعزيز مخزون المستهلكات',
-      items: [{ item_code: 'ITM-206', quantity: 60, unit_price: 600 }],
+      items: [{ item_code: 'ITM-112', quantity: 60, unit_price: 600 }],
     },
   },
   {
@@ -214,7 +205,7 @@ const DOCS = [
       supplier_id: 'SUP-003',
       payment_method: 'آجل',
       notes: 'استلام ورق التصوير دفعة الربع الأخير',
-      items: [{ item_code: 'ITM-206', quantity: 60, unit_price: 600, discount_percent: 0 }],
+      items: [{ item_code: 'ITM-112', quantity: 60, unit_price: 600, discount_percent: 0 }],
     },
   },
   {
@@ -240,8 +231,8 @@ const DOCS = [
       bank_account_number: 'EG380003000985220044',
       notes: 'شراء طابعات وشاشات بتحويل بنكي مباشر',
       items: [
-        { item_code: 'ITM-201', quantity: 8, unit_price: 4200, discount_percent: 0 },
-        { item_code: 'ITM-203', quantity: 6, unit_price: 3000, discount_percent: 0 },
+        { item_code: 'ITM-107', quantity: 8, unit_price: 4200, discount_percent: 0 },
+        { item_code: 'ITM-109', quantity: 6, unit_price: 3000, discount_percent: 0 },
       ],
     },
   },
@@ -253,7 +244,7 @@ const DOCS = [
       supplier_id: 'SUP-003',
       refund_method: 'خصم من الحساب',
       reason: 'كراتين وصلت مبتلة وغير صالحة للاستخدام',
-      items: [{ item_code: 'ITM-206', quantity: 10, unit_price: 600 }],
+      items: [{ item_code: 'ITM-112', quantity: 10, unit_price: 600 }],
     },
   },
   {
@@ -275,7 +266,7 @@ const DOCS = [
       supplier_id: 'SUP-002',
       expected_date: '2026-11-30',
       notes: 'كراسي مكتبية لتجهيز الإدارة الجديدة — بانتظار التوريد',
-      items: [{ item_code: 'ITM-204', quantity: 30, unit_price: 2500 }],
+      items: [{ item_code: 'ITM-110', quantity: 30, unit_price: 2500 }],
     },
   },
   {
@@ -287,7 +278,7 @@ const DOCS = [
       supplier_id: 'SUP-002',
       reference_doc: 'PO-2003-ج٦',
       notes: 'استلام جزئي: ٦ كراسي من أمر التوريد المفتوح',
-      items: [{ item_code: 'ITM-204', quantity: 6, unit_cost: 2500 }],
+      items: [{ item_code: 'ITM-110', quantity: 6, unit_cost: 2500 }],
     },
   },
   {
@@ -299,7 +290,7 @@ const DOCS = [
       dept_code: 'DEPT-PUR',
       reference_doc: 'REQ-881',
       notes: 'صرف مستلزمات طباعة لإدارة المشتريات',
-      items: [{ item_code: 'ITM-206', quantity: 5 }],
+      items: [{ item_code: 'ITM-112', quantity: 5 }],
     },
   },
 ];
@@ -392,16 +383,19 @@ export async function seedProcurementMaster(
   const insItem = db.prepare(`
     INSERT INTO items (item_code, item_name, group_code, item_type, unit_of_measure, cost_price, unit_price,
       annual_demand, safety_stock, lead_time_days, eoq, reorder_point, current_balance)
-    VALUES (?, ?, ?, 'بضاعة تامة الصنع', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insOpeningMove = db.prepare(`
     INSERT INTO item_movements (movement_date, item_code, movement_type, doc_no, qty_in, qty_out, unit_price, balance_after, notes)
     VALUES ('2026-01-01', ?, 'رصيد افتتاحي', 'OPEN-2026', ?, 0, ?, ?, 'رصيد أول المدة المعتمد بعد الجرد')
   `);
   for (const it of ITEMS) {
-    insItem.run(it.code, it.name, it.group, it.unit, it.cost, it.price, it.demand, it.safety, it.lead, it.eoq, it.rop, it.qty);
+    // نقطة إعادة الطلب بنفس معادلة المحرك (computeReorderPoint) — لا نسخة ثانية
+    const rop = Math.ceil((Number(it.annual || 0) / 365) * Number(it.lead || 0) + Number(it.safety || 0));
+    const openingQty = Number(it.procurementOpeningQty || 0);
+    insItem.run(it.code, it.name, it.group, it.type, it.uom, it.cost, it.price, it.annual, it.safety, it.lead, it.eoq, rop, openingQty);
     // بطاقة الصنف تبدأ متطابقة مع الرصيد — وإلا ظهر فرق في تقرير المطابقة
-    insOpeningMove.run(it.code, it.qty, it.cost, it.qty);
+    if (openingQty > 0) insOpeningMove.run(it.code, openingQty, it.cost, openingQty);
   }
 
   // ═══ ٧) الأدوار والمستخدمون ════════════════════════════════════════

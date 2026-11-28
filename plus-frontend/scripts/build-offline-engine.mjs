@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { createRequire } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.join(HERE, '..');
@@ -27,6 +28,7 @@ const OUT_FILE = path.join(OUT_DIR, 'engineBundle.ts');
 
 const REQUIRED = [
   'src/db.js',
+  'src/itemCatalog.js',
   'src/auth.js',
   'src/accountingEngine.js',
   'src/routes/auth.js',
@@ -142,6 +144,7 @@ ${patchedDb}
 
 module.exports = {
   seedDatabase: __dbModule.seedDatabase,
+  itemCatalog: require('./itemCatalog.js'),
   auth: require('./auth.js'),
   createAuthRouter: require('./routes/auth.js'),
   createMasterRouter: require('./routes/master.js'),
@@ -310,6 +313,10 @@ async function main() {
   }
 
   const schemaSql = readFileSync(path.join(BACKEND, 'sql', 'schema.sql'), 'utf8');
+  // نحمّل الكتالوج من الملف نفسه (لا نسخة يدوية): تعديل صنف واحد يسري على
+  // الخادم والمتصفح معاً
+  const catalogPath = path.join(BACKEND, 'src', 'itemCatalog.js');
+  const itemCatalog = JSON.parse(JSON.stringify(createRequire(catalogPath)(catalogPath)));
   const engineSrc = readFileSync(path.join(BACKEND, 'src', 'accountingEngine.js'), 'utf8');
   const patchedDb = patchDbSource();
 
@@ -370,6 +377,16 @@ export const SCHEMA_SQL = ${JSON.stringify(schemaSql)};
 
 /** plus-backend/src/accountingEngine.js — نص أصلي يُحمَّل كما هو */
 export const ACCOUNTING_ENGINE_SOURCE = ${JSON.stringify(engineSrc)};
+
+/**
+ * كتالوج الأصناف الموحَّد — منقول من plus-backend/src/itemCatalog.js.
+ *
+ * موقع المشتريات يزرع أصنافه من هنا، والنظام الكامل يزرعها من الملف نفسه
+ * على الخادم. النسخة المنقولة ضرورية لأن المتصفح لا يقرأ ملفات Node —
+ * والفحص verify-items.mjs يقارن هذه النسخة بالملف الأصلي، فأي تباعد بين
+ * الموقعين يُكشف فوراً بدل أن يعيش صامتاً.
+ */
+export const ITEM_CATALOG = ${JSON.stringify(itemCatalog, null, 2)};
 
 /** db.js + auth.js + الراوترات الخمسة، مبنية للمتصفح */
 export const SERVER_BUNDLE = ${JSON.stringify(bundleJs)};

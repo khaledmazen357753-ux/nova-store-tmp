@@ -77,6 +77,7 @@ async function main() {
   execSync(
     `npx esbuild src/offline/bridge.ts src/offline/db.ts src/offline/engine.ts src/offline/sha256.ts ` +
       `src/offline/tabLock.ts src/offline/sqliteFile.ts src/lib/api.ts src/generated/engineBundle.ts ` +
+      `src/offline/itemCatalogMigration.ts ` +
       `--format=cjs --platform=node --outbase=src --outdir=${JSON.stringify(OUT)} --loader:.ts=ts --log-level=error`,
     { cwd: ROOT }
   );
@@ -134,7 +135,7 @@ async function main() {
         invoice_date: '2026-11-19',
         supplier_code: 'SUP-001',
         payment_method: 'آجل',
-        items: [{ item_code: 'ITM-201', quantity: 1, unit_price: 100, discount_percent: 0 }],
+        items: [{ item_code: 'ITM-107', quantity: 1, unit_price: 100, discount_percent: 0 }],
       }),
     });
   } catch (e) {

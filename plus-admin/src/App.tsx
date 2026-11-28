@@ -15,11 +15,12 @@ import {
   UserPlus,
   Save,
   Crown,
+  Boxes,
 } from 'lucide-react';
 import { adminFetch, downloadTextFile, getAdminToken, getApiBaseUrl, setAdminToken, setCustomApiBaseUrl } from './api';
 import { PlusCrossEmblem, PlusSpinner, PlusWatermark, RoyalCrownSvg } from './components/BrandIdentity';
 
-type AdminTab = 'overview' | 'users' | 'roles' | 'fiscal' | 'schema' | 'domains';
+type AdminTab = 'overview' | 'items' | 'users' | 'roles' | 'fiscal' | 'schema' | 'domains';
 
 const MODULE_LABELS: Record<string, string> = {
   master: '1. وحدة البيانات الأساسية',
@@ -49,6 +50,7 @@ export const App: React.FC = () => {
   const [overview, setOverview] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
+  const [items, setItems] = useState<any[]>([]);
   const [selectedRoleCode, setSelectedRoleCode] = useState('SALES_ACCOUNTANT');
   const [periods, setPeriods] = useState<any[]>([]);
   const [schemaData, setSchemaData] = useState<any>(null);
@@ -79,13 +81,15 @@ export const App: React.FC = () => {
   };
 
   const loadAllAdminData = async () => {
-    const [ov, us, rl, fp, sc, lg] = await Promise.all([
+    const [ov, us, rl, fp, sc, lg, itemCatalog] = await Promise.all([
       adminFetch('/api/admin/overview'),
       adminFetch('/api/admin/users'),
       adminFetch('/api/admin/roles'),
       adminFetch('/api/admin/fiscal-periods'),
       adminFetch('/api/admin/schema'),
       adminFetch('/api/admin/audit-logs'),
+      // GET /api/master/items يحتاج مصادقة فقط، فيقرأه توكن بوابة المدير.
+      adminFetch('/api/master/items'),
     ]);
     setOverview(ov);
     setDomainForm(ov.company || {});
@@ -94,6 +98,7 @@ export const App: React.FC = () => {
     setPeriods(fp.periods || []);
     setSchemaData(sc);
     setAuditLogs(lg.logs || []);
+    setItems(itemCatalog.items || []);
   };
 
   useEffect(() => {
@@ -283,6 +288,7 @@ export const App: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 md:px-8 pb-3 flex flex-wrap gap-2">
           {[
             { id: 'overview', label: 'نظرة عامة ورقابة الجداول', icon: <Activity className="w-4 h-4" /> },
+            { id: 'items', label: 'كتالوج الأصناف المشترك', icon: <Boxes className="w-4 h-4" /> },
             { id: 'users', label: 'إدارة المستخدمين والحسابات', icon: <Users className="w-4 h-4" /> },
             { id: 'roles', label: 'مصفوفة الصلاحيات (Permissions)', icon: <KeyRound className="w-4 h-4" /> },
             { id: 'fiscal', label: 'إقفال وترحيل الفترات المالية', icon: <CalendarClock className="w-4 h-4" /> },
@@ -384,6 +390,82 @@ export const App: React.FC = () => {
                         </span>
                       </div>
                     ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* كتالوج أصناف واحد للمواقع الثلاثة — استعراض فقط */}
+            {tab === 'items' && (
+              <div className="space-y-5" dir="rtl">
+                <div className="royal-card royal-double-frame rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Boxes className="w-5 h-5 text-[#E5C158]" />
+                      <h2 className="text-lg font-extrabold gold-gradient-text">كتالوج الأصناف المشترك</h2>
+                    </div>
+                    <p className="text-xs text-[#A8A08C] mt-2 max-w-3xl leading-6">
+                      هذه القائمة تُقرأ من كتالوج ERP؛ وموقع المشتريات يستخدم تعريفات الكود والاسم نفسها من مصدر الكتالوج المشترك، مع قاعدة بيانات محلية مستقلة. كود الصنف واسمه يعرّفان المنتج نفسه في المواقع الثلاثة، بينما الأرصدة تبقى منفصلة.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-2 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-xs font-bold text-[#FCE79C]">
+                      {items.length} صنف موحّد
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const result = await adminFetch('/api/master/items');
+                          setItems(result.items || []);
+                          notify('ok', 'تم تحديث كتالوج الأصناف من خادم ERP');
+                        } catch (err: any) {
+                          notify('err', err.message);
+                        }
+                      }}
+                      className="px-3 py-2 rounded-xl bg-[#14141D] border border-[#D4AF37]/40 text-[#FCE79C] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> تحديث
+                    </button>
+                  </div>
+                </div>
+
+                <div className="royal-card rounded-2xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-right text-xs min-w-[900px]">
+                      <thead className="bg-[#15120A] text-[#FCE79C]">
+                        <tr>
+                          <th className="px-4 py-3 font-bold">كود الصنف</th>
+                          <th className="px-4 py-3 font-bold">اسم الصنف</th>
+                          <th className="px-4 py-3 font-bold">المجموعة</th>
+                          <th className="px-4 py-3 font-bold">الوحدة</th>
+                          <th className="px-4 py-3 font-bold">التكلفة</th>
+                          <th className="px-4 py-3 font-bold">سعر البيع</th>
+                          <th className="px-4 py-3 font-bold">الرصيد في ERP</th>
+                          <th className="px-4 py-3 font-bold">الحالة</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {items.map((item) => (
+                          <tr key={item.item_code} className="border-t border-[#D4AF37]/10 hover:bg-white/[0.025]">
+                            <td className="px-4 py-3 font-mono text-[#E5C158] whitespace-nowrap">{item.item_code}</td>
+                            <td className="px-4 py-3 text-[#F5F0E4] font-semibold">{item.item_name}</td>
+                            <td className="px-4 py-3 text-[#C7BEA8]">{item.group_name}</td>
+                            <td className="px-4 py-3 text-[#C7BEA8]">{item.unit_of_measure}</td>
+                            <td className="px-4 py-3 tabular-nums">{Number(item.cost_price).toLocaleString('ar-EG')} ج.م</td>
+                            <td className="px-4 py-3 tabular-nums">{Number(item.unit_price).toLocaleString('ar-EG')} ج.م</td>
+                            <td className="px-4 py-3 tabular-nums">{Number(item.current_balance).toLocaleString('ar-EG')}</td>
+                            <td className="px-4 py-3 text-[#A8A08C]">{item.stock_status}</td>
+                          </tr>
+                        ))}
+                        {items.length === 0 && (
+                          <tr><td colSpan={8} className="px-4 py-10 text-center text-[#A8A08C]">لا توجد أصناف متاحة حالياً.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="px-4 py-3 border-t border-[#D4AF37]/10 text-[11px] text-[#8F8877]">
+                    للقراءة فقط في بوابة المدير. الأرصدة لا تُزامَن بين قواعد المواقع؛ كل موقع يحتفظ بمخزونه وحركاته بشكل مستقل.
                   </div>
                 </div>
               </div>
