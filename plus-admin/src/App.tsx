@@ -40,7 +40,11 @@ const ACTION_LABELS: { key: string; label: string }[] = [
 ];
 
 export const App: React.FC = () => {
-  const [booting, setBooting] = useState(true);
+  // لا نعرض شاشة انتظار عند عدم وجود جلسة محفوظة؛ شاشة الدخول جاهزة فوراً.
+  const [booting, setBooting] = useState(() => Boolean(getAdminToken()));
+  const [adminDataLoading, setAdminDataLoading] = useState(false);
+  const [adminDataError, setAdminDataError] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [tabSwitching, setTabSwitching] = useState(false);
   const [adminUser, setAdminUser] = useState<any>(null);
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -58,9 +62,9 @@ export const App: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [domainForm, setDomainForm] = useState<any>({});
 
-  // تسجيل الدخول لبوابة المدير
-  const [loginUsername, setLoginUsername] = useState('admin');
-  const [loginPassword, setLoginPassword] = useState('admin123');
+  // تسجيل الدخول لبوابة المدير — لا نضع بيانات اعتماد افتراضية في الواجهة.
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [loginErr, setLoginErr] = useState('');
   const [needsApiUrl, setNeedsApiUrl] = useState(false);
   const [apiUrlInput, setApiUrlInput] = useState(getApiBaseUrl());
@@ -101,37 +105,52 @@ export const App: React.FC = () => {
     setItems(itemCatalog.items || []);
   };
 
+  const refreshAdminData = async () => {
+    setAdminDataLoading(true);
+    setAdminDataError('');
+    try {
+      await loadAllAdminData();
+    } catch (err: any) {
+      setAdminDataError(err?.message || 'تعذّر تحميل بيانات الإدارة. أعد المحاولة.');
+    } finally {
+      setAdminDataLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const init = async () => {
-      const minWait = new Promise((r) => setTimeout(r, 850));
+    const token = getAdminToken();
+    if (!token) {
+      // فحص الاتصال في الخلفية فقط؛ لا نؤخر ظهور نموذج الدخول بسببه.
+      void adminFetch('/api/health').catch(() => setNeedsApiUrl(true));
+      return;
+    }
+
+    let active = true;
+    const restoreSession = async () => {
       try {
-        if (getAdminToken()) {
-          const me = await adminFetch('/api/auth/me');
-          if (me.user.is_admin_portal_allowed || me.user.role_code === 'SUPER_ADMIN') {
-            await loadAllAdminData();
-            await minWait;
-            setAdminUser(me.user);
-            setBooting(false);
-            return;
-          }
+        const me = await adminFetch('/api/auth/me');
+        if (!me.user || (!me.user.is_admin_portal_allowed && me.user.role_code !== 'SUPER_ADMIN')) {
+          throw new Error('هذا الحساب لا يملك صلاحية دخول بوابة مدير النظام.');
         }
-        // دخول تلقائي سلس لمدير النظام عند فتح المعاينة مع إمكانية الخروج وتبديل الحساب
-        const login = await adminFetch('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ username: 'admin', password: 'admin123', portal: 'ADMIN' }),
-        });
-        setAdminToken(login.token);
-        await loadAllAdminData();
-        await minWait;
-        setAdminUser(login.user);
-      } catch {
+        if (!active) return;
+
+        setAdminUser(me.user);
+        void refreshAdminData();
+      } catch (err: any) {
+        if (!active) return;
         setAdminToken(null);
-        adminFetch('/api/health').catch(() => setNeedsApiUrl(true));
+        setAdminUser(null);
+        setLoginErr(err?.message || 'تعذّر استعادة جلسة المدير. سجّل الدخول مرة أخرى.');
+        void adminFetch('/api/health').catch(() => setNeedsApiUrl(true));
       } finally {
-        setBooting(false);
+        if (active) setBooting(false);
       }
     };
-    init();
+
+    void restoreSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const switchTab = (next: AdminTab) => {
@@ -146,7 +165,7 @@ export const App: React.FC = () => {
       <PlusSpinner
         fullScreen
         size={92}
-        label="بوابة مدير النظام (Plus Administrator) — جارٍ فحص الصلاحيات ومخطط البيانات..."
+        label="جارٍ استعادة جلسة مدير النظام..."
       />
     );
   }
@@ -205,31 +224,60 @@ export const App: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (loginSubmitting) return;
               setLoginErr('');
+              setLoginSubmitting(true);
               try {
                 const res = await adminFetch('/api/auth/login', {
                   method: 'POST',
                   body: JSON.stringify({ username: loginUsername, password: loginPassword, portal: 'ADMIN' }),
                 });
                 setAdminToken(res.token);
-                await loadAllAdminData();
                 setAdminUser(res.user);
+                void refreshAdminData();
               } catch (err: any) {
-                setLoginErr(err.message);
+                setLoginErr(err.message || 'تعذّر تسجيل الدخول. حاول مرة أخرى.');
+              } finally {
+                setLoginSubmitting(false);
               }
             }}
             className="space-y-3 text-right"
           >
             <div>
               <label className="text-xs text-[#C8C0AC]">حساب مدير النظام</label>
-              <input value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full gold-input rounded-xl px-3.5 py-2.5 text-sm mt-1" />
+              <input
+                autoComplete="username"
+                disabled={loginSubmitting}
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+                className="w-full gold-input rounded-xl px-3.5 py-2.5 text-sm mt-1 disabled:opacity-60"
+              />
             </div>
             <div>
               <label className="text-xs text-[#C8C0AC]">كلمة المرور الإدارية</label>
-              <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full gold-input rounded-xl px-3.5 py-2.5 text-sm mt-1" />
+              <input
+                type="password"
+                autoComplete="current-password"
+                disabled={loginSubmitting}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="w-full gold-input rounded-xl px-3.5 py-2.5 text-sm mt-1 disabled:opacity-60"
+              />
             </div>
-            <button type="submit" className="w-full gold-metallic-btn py-3 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
-              <Lock className="w-4 h-4" /> دخول مركز القيادة الإداري
+            <button
+              type="submit"
+              disabled={loginSubmitting}
+              className="w-full gold-metallic-btn py-3 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+            >
+              {loginSubmitting ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" /> جارٍ التحقق من بيانات الدخول...
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4" /> دخول مركز القيادة الإداري
+                </>
+              )}
             </button>
           </form>
         </div>
@@ -325,6 +373,20 @@ export const App: React.FC = () => {
 
         {tabSwitching ? (
           <PlusSpinner size={68} label="جارٍ فتح وحدة الإدارة والحوكمة..." />
+        ) : adminDataLoading ? (
+          <PlusSpinner size={68} label="تم تسجيل الدخول — جارٍ تحميل بيانات بوابة المدير..." />
+        ) : adminDataError ? (
+          <div className="royal-card rounded-2xl p-6 space-y-4 text-right" dir="rtl" role="alert">
+            <h2 className="font-bold text-[#FCE79C]">تعذّر تحميل بيانات الإدارة</h2>
+            <p className="text-sm text-[#D7CEB8]">{adminDataError}</p>
+            <button
+              type="button"
+              onClick={() => void refreshAdminData()}
+              className="gold-metallic-btn px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" /> إعادة المحاولة
+            </button>
+          </div>
         ) : (
           <>
             {/* 1. نظرة عامة */}
