@@ -132,6 +132,9 @@ export const Reports: React.FC<{ currency: string }> = ({ currency }) => {
             <button
               key={r.key}
               onClick={() => {
+                // الضغط مرة أخرى على التقرير النشط لا يغيّر الاختيار؛ مسح
+                // البيانات هنا من دون تغيير active يمنع useEffect من إعادة التحميل.
+                if (active === r.key) return;
                 setData(null);
                 setActive(r.key);
               }}

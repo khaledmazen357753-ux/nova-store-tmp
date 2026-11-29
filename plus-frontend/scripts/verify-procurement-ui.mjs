@@ -244,6 +244,26 @@ async function main() {
     check(`شاشة «${navLabel}»`, ok, errors[0]?.slice(0, 100) || expect);
   }
 
+  // إعادة الضغط على التقرير المحدد كانت تمسح state.data من دون تغيير active،
+  // لذلك لا يعمل useEffect مجدداً ويختفي الجدول. نثبت هنا بقاء الجدول.
+  clickText('التقارير');
+  const firstReportTable = await waitFor(
+    () => txt().includes('أرصدة الموردين') && Boolean(g.document.querySelector('table')),
+    'جدول أرصدة الموردين'
+  );
+  check('جدول التقرير يظهر قبل إعادة فتحه', firstReportTable);
+  const supplierBalancesButton = [...g.document.querySelectorAll('button')].find((b) =>
+    (b.textContent || '').includes('أرصدة الموردين')
+  );
+  if (supplierBalancesButton) {
+    supplierBalancesButton.dispatchEvent(new g.MouseEvent('click', { bubbles: true }));
+    await wait(50);
+  }
+  check(
+    'فتح التقرير النشط مرة ثانية لا يمسح الجدول',
+    Boolean(supplierBalancesButton) && Boolean(g.document.querySelector('table'))
+  );
+
   // ══════════════════════════════════════════════════════════════════
   console.log('\n٤) فاتورة شراء من النموذج نفسه (نقر زر)');
   // ══════════════════════════════════════════════════════════════════
