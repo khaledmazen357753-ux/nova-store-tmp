@@ -249,7 +249,7 @@ export const MasterDataModule: React.FC<{ currency?: string }> = ({ currency = '
                   <input
                     value={itemForm.item_code}
                     onChange={(e) => setItemForm({ ...itemForm, item_code: e.target.value })}
-                    placeholder="ITM-107"
+                    placeholder="ITM-113"
                     className="w-full gold-input rounded-xl px-3 py-2 text-xs mt-1"
                     required
                   />

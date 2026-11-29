@@ -2,6 +2,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createDatabase } = require('./libsql-adapter');
 const { hashPassword, logAudit } = require('./auth');
+// كتالوج الأصناف الموحَّد — نفس المصدر الذي يقرأه موقع المشتريات.
+// كان هنا كتالوج ITM-101…106 وكان في المشتريات ITM-201…206: كتالوجان
+// لأصناف مختلفة تحت مصطلح واحد. المصدر الآن واحد.
+const { ITEM_GROUPS, ITEMS: CATALOG_ITEMS } = require('./itemCatalog');
 const {
   computeReorderPoint,
   postJournalEntryRaw,
@@ -56,10 +60,63 @@ function openDatabase() {
   // الزراعة تحدث مرة واحدة فقط في عمر قاعدة البيانات؛
   // على Turso ستجد البيانات موجودة بالفعل وتتخطى هذه الخطوة.
   const countRoles = db.prepare(`SELECT COUNT(*) AS cnt FROM roles`).get().cnt;
-  if (countRoles === 0) {
+  const seeded = countRoles === 0;
+  if (seeded) {
     seedDatabase(db);
   }
+
+  // ترحيل متوافق للخلف: قاعدة الإنتاج القائمة فيها ITM-101…106 فقط.
+  // نضيف بقية الكتالوج المشترك إلى القواعد الموجودة برصيد افتتاحي صفر —
+  // لا نغيّر أرصدة أو حركات أو قيود أي مستخدم.
+  const catalogChanged = ensureUnifiedItemCatalog(db);
+  // Turso يعمل بنسخة محلية (embedded replica). ادفع البذرة/الترحيل الجديد
+  // إلى السحابة حتى لو كان أول طلب بعد الإقلاع قراءة فقط (GET).
+  if (db.isRemote && (seeded || catalogChanged)) {
+    db.sync().catch((err) => console.warn(`[db] تعذّرت مزامنة كتالوج الأصناف: ${err.message}`));
+  }
   return db;
+}
+
+/**
+ * يضمن وجود كل مجموعات وأصناف الكتالوج المشترك في قاعدة ERP القائمة.
+ * الأكواد الموجودة لا تُعدَّل أبداً؛ الصفوف الجديدة فقط تُضاف عند الحاجة.
+ */
+function ensureUnifiedItemCatalog(db) {
+  let changed = false;
+  const insGroup = db.prepare(`
+    INSERT OR IGNORE INTO item_groups (group_code, group_name, description) VALUES (?, ?, ?)
+  `);
+  for (const group of ITEM_GROUPS) {
+    if (Number(insGroup.run(...group).changes || 0) > 0) changed = true;
+  }
+
+  const insItem = db.prepare(`
+    INSERT OR IGNORE INTO items
+      (item_code, item_name, group_code, item_type, unit_of_measure, cost_price, unit_price,
+       annual_demand, safety_stock, lead_time_days, eoq, reorder_point, current_balance)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+  `);
+  for (const item of CATALOG_ITEMS) {
+    const exists = db.prepare(`SELECT 1 AS present FROM items WHERE item_code = ?`).get(item.code);
+    if (exists) continue;
+    const reorderPoint = computeReorderPoint(item.annual, item.lead, item.safety);
+    const result = insItem.run(
+      item.code,
+      item.name,
+      item.group,
+      item.type,
+      item.uom,
+      item.cost,
+      item.price,
+      item.annual,
+      item.safety,
+      item.lead,
+      item.eoq,
+      reorderPoint
+    );
+    if (Number(result.changes || 0) > 0) changed = true;
+  }
+  return changed;
 }
 
 function seedDatabase(db) {
@@ -273,101 +330,11 @@ function seedDatabase(db) {
   const insBank = db.prepare(`INSERT INTO bank_accounts VALUES (?, ?, ?, ?, ?, ?, ?)`);
   for (const b of banks) insBank.run(...b);
 
-  // 4. مجموعات الأصناف والأصناف (مجموع تكلفة الرصيد الافتتاحي = 600,000 مطابق لحساب 1104)
-  const itemGroups = [
-    ['GRP-SRV', 'خوادم وحاسبات الأعمال', 'أجهزة خوادم وحاسبات محمولة للشركات'],
-    ['GRP-POS', 'أنظمة نقاط البيع والطابعات', 'تجهيزات المحاسبة والباركود والطابعات الشبكية'],
-    ['GRP-NET', 'وحدات التخزين والشبكات', 'أنظمة التخزين الاحتياطي ومستلزمات الشبكات'],
-  ];
+  // 4. مجموعات الأصناف والأصناف — من itemCatalog.js (مصدر واحد للمواقع الثلاثة).
+  // إجمالي رصيد ERP الافتتاحي = 600,000؛ منتجات المشتريات تظهر هنا أيضاً
+  // ضمن الكتالوج نفسه لكن برصيد ابتدائي صفري في مساحة ERP المعزولة.
   const insIG = db.prepare(`INSERT INTO item_groups VALUES (?, ?, ?)`);
-  for (const ig of itemGroups) insIG.run(...ig);
-
-  const itemsSeed = [
-    {
-      code: 'ITM-101',
-      name: 'خادم أعمال Dell PowerEdge R550',
-      group: 'GRP-SRV',
-      type: 'بضاعة تامة الصنع',
-      uom: 'جهاز',
-      cost: 18000,
-      price: 24500,
-      annual: 120,
-      safety: 3,
-      lead: 10,
-      eoq: 15,
-      qty: 12,
-    },
-    {
-      code: 'ITM-102',
-      name: 'حاسب محمول Lenovo ThinkPad X1 Carbon',
-      group: 'GRP-SRV',
-      type: 'بضاعة تامة الصنع',
-      uom: 'جهاز',
-      cost: 12000,
-      price: 16800,
-      annual: 365,
-      safety: 6,
-      lead: 8,
-      eoq: 25,
-      qty: 10, // reorder_point = (1*8)+6 = 14 -> سينخفض بالبيع ويُظهر تنبيه إعادة طلب فوري!
-    },
-    {
-      code: 'ITM-103',
-      name: 'طابعة ليزر شبكية HP LaserJet Enterprise',
-      group: 'GRP-POS',
-      type: 'بضاعة تامة الصنع',
-      uom: 'طابعة',
-      cost: 5500,
-      price: 7900,
-      annual: 220,
-      safety: 5,
-      lead: 9,
-      eoq: 20,
-      qty: 8, // reorder_point = ceil(0.602*9 + 5) = 11 -> تحت حد الطلب!
-    },
-    {
-      code: 'ITM-104',
-      name: 'منظومة كاشير ونقاط بيع ذكية Plus POS Pro',
-      group: 'GRP-POS',
-      type: 'بضاعة تامة الصنع',
-      uom: 'منظومة',
-      cost: 4000,
-      price: 6200,
-      annual: 300,
-      safety: 6,
-      lead: 7,
-      eoq: 30,
-      qty: 25,
-    },
-    {
-      code: 'ITM-105',
-      name: 'وحدة تخزين شبكي Synology NAS 8-Bay',
-      group: 'GRP-NET',
-      type: 'بضاعة تامة الصنع',
-      uom: 'وحدة',
-      cost: 6000,
-      price: 8900,
-      annual: 140,
-      safety: 4,
-      lead: 10,
-      eoq: 18,
-      qty: 15,
-    },
-    {
-      code: 'ITM-106',
-      name: 'حزمة كابلات ألياف ضوئية قياسية (صنف راكد)',
-      group: 'GRP-NET',
-      type: 'مستلزمات شبكات',
-      uom: 'كرتونة',
-      cost: 1000,
-      price: 1550,
-      annual: 40,
-      safety: 5,
-      lead: 5,
-      eoq: 15,
-      qty: 30, // بلا مبيعات ليظهر في تقرير الأصناف الراكدة!
-    },
-  ];
+  for (const ig of ITEM_GROUPS) insIG.run(...ig);
 
   const insItem = db.prepare(`
     INSERT INTO items (item_code, item_name, group_code, item_type, unit_of_measure, cost_price, unit_price, annual_demand, safety_stock, lead_time_days, eoq, reorder_point, current_balance)
@@ -377,10 +344,11 @@ function seedDatabase(db) {
     INSERT INTO item_movements (movement_date, item_code, movement_type, doc_no, qty_in, qty_out, unit_price, balance_after, notes)
     VALUES ('2026-01-01', ?, 'رصيد افتتاحي', 'OPEN-2026', ?, 0, ?, ?, 'رصيد أول المدة المعتمد')
   `);
-  for (const it of itemsSeed) {
+  for (const it of CATALOG_ITEMS) {
     const rop = computeReorderPoint(it.annual, it.lead, it.safety);
-    insItem.run(it.code, it.name, it.group, it.type, it.uom, it.cost, it.price, it.annual, it.safety, it.lead, it.eoq, rop, it.qty);
-    insInitMove.run(it.code, it.qty, it.cost, it.qty);
+    const openingQty = Number(it.erpOpeningQty || 0);
+    insItem.run(it.code, it.name, it.group, it.type, it.uom, it.cost, it.price, it.annual, it.safety, it.lead, it.eoq, rop, openingQty);
+    if (openingQty > 0) insInitMove.run(it.code, openingQty, it.cost, openingQty);
   }
 
   // 5. العملاء (مجموع الأرصدة الافتتاحية = 120,000 مطابق لحساب 1103)

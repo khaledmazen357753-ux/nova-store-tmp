@@ -23,7 +23,7 @@ const OUT = path.join(ROOT, 'node_modules', '.verify-procurement');
 const ENTRY =
   'src/offline/bridge.ts src/offline/db.ts src/offline/engine.ts src/offline/sha256.ts ' +
   'src/offline/tabLock.ts src/offline/sqliteFile.ts src/lib/api.ts src/generated/engineBundle.ts ' +
-  'src/procurement/engine.ts src/procurement/data.ts';
+  'src/offline/itemCatalogMigration.ts src/procurement/engine.ts src/procurement/data.ts';
 execSync(
   `npx esbuild ${ENTRY} --format=cjs --platform=node --outbase=src --outdir=${JSON.stringify(OUT)} --loader:.ts=ts --log-level=error`,
   { cwd: ROOT, stdio: 'ignore' }

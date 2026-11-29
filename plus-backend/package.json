@@ -9,6 +9,7 @@
     "start": "node --no-warnings src/server.js",
     "dev": "node --no-warnings --watch src/server.js",
     "verify": "node scripts/verify-turso.js",
+    "verify:items": "node scripts/verify-item-catalog.js",
     "migrate:turso": "node scripts/push-to-turso.js"
   },
   "dependencies": {

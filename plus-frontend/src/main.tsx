@@ -2,7 +2,13 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { initOfflineEngine } from './offline/engine';
+import { initOfflineEngine, canWrite } from './offline/engine';
+import { ITEM_CATALOG } from './generated/engineBundle';
+import {
+  migrateItemCatalog,
+  needsCatalogMigration,
+  type CatalogMigrationSource,
+} from './offline/itemCatalogMigration';
 import { resetSqlJsCache } from './offline/db';
 import { getDataMode } from './lib/api';
 import './index.css';
@@ -88,7 +94,18 @@ async function boot() {
     // شاشة افتتاحية بسيطة أثناء تحميل محرك الحسابات (أول فتحة فقط ~200ms)
     root.innerHTML = BOOT_HTML;
     try {
-      await initOfflineEngine({});
+      const state = await initOfflineEngine({});
+      // أضف كتالوج الأصناف المشترك إلى قواعد ERP القديمة في المتصفح.
+      // هذا ترحيل محلي يحافظ على رصيد المستخدم (الأصناف الجديدة تبدأ بصفر)،
+      // ولا يتجاوز قفل التبويبات: التبويب القارئ لا يكتب في قاعدة الكاتب.
+      const catalog = ITEM_CATALOG as unknown as CatalogMigrationSource;
+      if (canWrite() && needsCatalogMigration(state.db, catalog)) {
+        const result = migrateItemCatalog(state.db, catalog);
+        if (result.migrated) {
+          await state.db.persist();
+          console.info(`[ERP] تم تحديث كتالوج الأصناف: أُضيف ${result.added} صنفاً و${result.groupsAdded} مجموعة مشتركة.`);
+        }
+      }
     } catch (err) {
       // لا نكمل كأن شيئاً لم يكن. سابقاً كان الخطأ يُطبع في الـ console فقط
       // فيظهر المستخدم أمام شاشة دخول لا تعمل، بلا سبب مفهوم. الأفضل أن

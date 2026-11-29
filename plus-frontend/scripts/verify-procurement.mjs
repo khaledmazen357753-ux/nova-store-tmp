@@ -48,7 +48,7 @@ async function main() {
   const ENTRY =
     'src/offline/bridge.ts src/offline/db.ts src/offline/engine.ts src/offline/sha256.ts ' +
     'src/offline/tabLock.ts src/offline/sqliteFile.ts src/lib/api.ts src/generated/engineBundle.ts ' +
-    'src/procurement/engine.ts src/procurement/data.ts';
+    'src/offline/itemCatalogMigration.ts src/procurement/engine.ts src/procurement/data.ts';
   execSync(
     `npx esbuild ${ENTRY} --format=cjs --platform=node --outbase=src --outdir=${JSON.stringify(OUT)} --loader:.ts=ts --log-level=error`,
     { cwd: ROOT }
@@ -260,7 +260,7 @@ async function main() {
   const items = await api.apiFetch('/api/master/items');
   const banks = await api.apiFetch('/api/master/banks');
   check('الموردون', suppliers.suppliers.length === 3, suppliers.suppliers.map((s) => s.supplier_id).join(' · '));
-  check('الأصناف', items.items.length === 6, `${items.items.length} صنف`);
+  check('الأصناف', items.items.length === 12, `${items.items.length} صنف`);
   check('البنوك', banks.banks.length === 2, banks.banks.map((b) => b.bank_name).join(' · '));
 
   // الأرصدة **الافتتاحية** لا النهائية: النهائية تحرّكت بالمستندات وهي
@@ -335,7 +335,7 @@ async function main() {
   const openOrders = orders.orders.filter((o) => o.status === 'قيد التنفيذ');
   check('أوامر التوريد', orders.orders.length === 3, `${orders.orders.length} أمر`);
   const poForPaper = openOrders.find((o) =>
-    o.items.some((it) => it.item_code === 'ITM-206')
+    o.items.some((it) => it.item_code === 'ITM-112')
   );
   check(
     'أمر الورق ما زال مفتوحاً بانتظار التوريد',
@@ -399,7 +399,7 @@ async function main() {
   const pj = await api.apiFetch('/api/reports/purchases?type=purchases-journal');
   check('تقرير يومية المشتريات', pj.rows.length === 3, `${fmt(pj.totalPurchases)} إجمالي المشتريات`);
 
-  const card = await api.apiFetch('/api/reports/inventory?type=item-card&item_code=ITM-206');
+  const card = await api.apiFetch('/api/reports/inventory?type=item-card&item_code=ITM-112');
   check('بطاقة صنف الورق تعرض حركاتها', card.movements.length >= 3, `${card.movements.length} حركة`);
 
   // ══════════════════════════════════════════════════════════════════
@@ -407,7 +407,7 @@ async function main() {
   // ══════════════════════════════════════════════════════════════════
   const beforeCount = procState.db.prepare(`SELECT COUNT(*) c FROM purchase_invoices`).get().c;
   const beforeStock = procState.db
-    .prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-205'`)
+    .prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-111'`)
     .get().current_balance;
 
   const created = await api.apiFetch('/api/transactions/purchase-invoices', {
@@ -417,14 +417,14 @@ async function main() {
       supplier_id: 'SUP-002',
       payment_method: 'آجل',
       notes: 'اختبار كتابة حقيقي من داخل الموقع',
-      items: [{ item_code: 'ITM-205', quantity: 3, unit_price: 6000, discount_percent: 0 }],
+      items: [{ item_code: 'ITM-111', quantity: 3, unit_price: 6000, discount_percent: 0 }],
     }),
   });
   check('فاتورة جديدة حُفظت', created.invoice_no && created.journal_entry_number, created.invoice_no);
 
   const afterCount = procState.db.prepare(`SELECT COUNT(*) c FROM purchase_invoices`).get().c;
   const afterStock = procState.db
-    .prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-205'`)
+    .prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-111'`)
     .get().current_balance;
   check('عدد الفواتير زاد واحداً', afterCount === beforeCount + 1, `${beforeCount} → ${afterCount}`);
   check(
