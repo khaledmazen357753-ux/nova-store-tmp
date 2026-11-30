@@ -234,6 +234,29 @@ async function main() {
   const stage2again = await proc.ensureProcurementDocuments(admin.token);
   check('تكرار المرحلة ٢ لا يضاعف شيئاً', stage2again.skipped === true, 'تخطّت');
 
+  // تهيئة أرصدة بيانات العرض تحفظ حركة المخزون والقيد ولا تخفض أي رصيد أعلى من الهدف.
+  const demoRestock = await proc.ensureProcurementDemoStock(admin.token);
+  check(
+    'تهيئة العرض ترفع الأصناف المنخفضة إلى نقطة الطلب + EOQ',
+    demoRestock.applied && demoRestock.itemCount === 10,
+    `${demoRestock.itemCount} صنف`
+  );
+  check('قيمة إذن التهيئة محسوبة من تكلفة الأصناف', demoRestock.totalValue === 1463800, fmt(demoRestock.totalValue));
+  const demoRestockAgain = await proc.ensureProcurementDemoStock(admin.token);
+  check('إعادة تشغيل تهيئة العرض لا تضاعف الرصيد', demoRestockAgain.skipped === true, 'علامة الترحيل محفوظة');
+  const demoBalances = await api.apiFetch('/api/reports/inventory?type=stock-balances');
+  check(
+    'كل الأرصدة التجريبية الآن عند نقطة الطلب + EOQ أو أعلى',
+    demoBalances.rows.every((row) => Number(row.current_balance) >= Number(row.reorder_point) + Number(row.eoq)),
+    `${demoBalances.rows.length} صنف`
+  );
+  check(
+    'الأرصدة الأعلى من الهدف لم تُخفَّض',
+    Number(procState.db.prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-107'`).get().current_balance) === 38 &&
+      Number(procState.db.prepare(`SELECT current_balance FROM items WHERE item_code = 'ITM-108'`).get().current_balance) === 20,
+    'ITM-107 = 38 · ITM-108 = 20'
+  );
+
   // صلاحية حقيقية: المراجع للعرض فقط
   const auditor = await api.apiFetch('/api/auth/login', {
     method: 'POST',
@@ -359,7 +382,11 @@ async function main() {
 
   const additions = await api.apiFetch('/api/transactions/stock-additions');
   const issues = await api.apiFetch('/api/transactions/stock-issues');
-  check('أذون الإضافة', additions.additions.length === 1, additions.additions[0]?.addition_no);
+  check(
+    'أذون الإضافة تشمل الإذن التجريبي مرة واحدة',
+    additions.additions.length === 2 && additions.additions.some((row) => row.reference_doc === 'DEMO-ROP-EOQ-RESTOCK-V1'),
+    `${additions.additions.length} إذن`
+  );
   check('أذون الصرف', issues.issues.length === 1, issues.issues[0]?.issue_no);
 
   // ══════════════════════════════════════════════════════════════════

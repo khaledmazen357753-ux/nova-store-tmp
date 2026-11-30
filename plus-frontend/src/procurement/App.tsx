@@ -17,8 +17,9 @@ import {
   ArrowUpLeft,
   RotateCw,
 } from 'lucide-react';
-import { apiFetch, getStoredToken, setStoredToken } from '../lib/api';
+import { apiFetch, getDataMode, getStoredToken, setStoredToken } from '../lib/api';
 import { canWrite, persistNow } from '../offline/engine';
+import { ensureProcurementDemoStock } from './engine';
 import { ProcurementLogin } from './ProcurementLogin';
 import { Dashboard } from './pages/Dashboard';
 import { Suppliers } from './pages/Suppliers';
@@ -67,6 +68,7 @@ export const ProcurementApp: React.FC = () => {
   const [pending, setPending] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState('');
+  const [stockNotice, setStockNotice] = useState('');
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
 
   // إعادة فتح الجلسة عند تحديث الصفحة
@@ -93,6 +95,34 @@ export const ProcurementApp: React.FC = () => {
       .then((res) => setPending((res.requests || []).filter((r: any) => r.status === 'pending').length))
       .catch(() => undefined);
   }, [user, page, refreshKey]);
+
+  // إعادة تعبئة كميات العرض مرة واحدة فقط، وبعد تسجيل الدخول في تبويب الكاتب.
+  // لا تعمل على قواعد cloud أو على شركة ليست بيانات العرض الافتراضية.
+  useEffect(() => {
+    if (!user || getDataMode() !== 'offline' || !canWrite()) return;
+    const mayAdjustInventory = Boolean(user?.permissions?.inventory?.add) || user?.role_code === 'SUPER_ADMIN';
+    const token = getStoredToken();
+    if (!mayAdjustInventory || !token) return;
+
+    let active = true;
+    ensureProcurementDemoStock(token)
+      .then((result) => {
+        if (!active || !result.applied) return;
+        setStockNotice(
+          `تمت تهيئة المخزون التجريبي لـ ${result.itemCount} أصناف حتى نقطة إعادة الطلب + EOQ. ` +
+            `إذن الإضافة ${result.additionNo || ''} بقيمة ${Number(result.totalValue).toLocaleString('en-US')} ج.م، ` +
+            'وسُجّل كإذن إضافة وقيد متوازن (1104 مقابل 4202 — إيرادات أخرى).'
+        );
+        setRefreshKey((key) => key + 1);
+      })
+      .catch((err: any) => {
+        if (active) setError(`تعذّر تهيئة المخزون التجريبي: ${err.message}`);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // مؤشر الاتصال — للنظام أوفلاين، فقدان الشبكة لا يعني فقدان البيانات
   useEffect(() => {
@@ -325,6 +355,14 @@ export const ProcurementApp: React.FC = () => {
             <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-[11px] flex justify-between gap-2">
               <span>{error}</span>
               <button onClick={() => setError('')} className="opacity-70 hover:opacity-100 cursor-pointer">
+                ✕
+              </button>
+            </div>
+          )}
+          {stockNotice && (
+            <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-700/40 text-emerald-200 text-[11px] flex justify-between gap-2">
+              <span>{stockNotice}</span>
+              <button onClick={() => setStockNotice('')} className="opacity-70 hover:opacity-100 cursor-pointer">
                 ✕
               </button>
             </div>
