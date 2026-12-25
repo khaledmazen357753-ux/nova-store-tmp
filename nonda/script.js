@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var PASSWORD = "روحي"; // الباسورد: روحي
+  var PASSWORD = "112007"; // الرقم السري: 112007
 
   /* ---------- عناصر ---------- */
   var body        = document.body;
@@ -43,7 +43,7 @@
       gateError.textContent = "";
       openEnvelope();
     } else {
-      gateError.textContent = "الباسورد مش صح، حاولي تاني يا نونو 💔";
+      gateError.textContent = "الرقم السري مش صح، حاولي تاني يا نونو 💔";
       gateInput.value = "";
       gateError.classList.remove("shake");
       void gateError.offsetWidth; // إعادة تشغيل الأنيميشن
