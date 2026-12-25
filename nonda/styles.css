@@ -78,6 +78,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   animation: floatUp linear infinite;
   will-change: transform, opacity;
 }
+.float-icon svg { width: 100%; height: 100%; display: block; }
 @keyframes floatUp {
   0%   { transform: translateY(0) translateX(0) rotate(-8deg); opacity: 0; }
   10%  { opacity: 0.42; }
@@ -111,6 +112,17 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .c-tr { top: 11px; right: 11px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); }
 .c-bl { bottom: 11px; left: 11px; border-bottom: 1px solid var(--gold); border-left: 1px solid var(--gold); }
 .c-br { bottom: 11px; right: 11px; border-bottom: 1px solid var(--gold); border-right: 1px solid var(--gold); }
+.corner::after {
+  content: "\25C6";
+  position: absolute;
+  font-size: 6px;
+  line-height: 1;
+  color: var(--gold);
+}
+.c-tl::after { top: -3px; left: -3px; }
+.c-tr::after { top: -3px; right: -3px; }
+.c-bl::after { bottom: -3px; left: -3px; }
+.c-br::after { bottom: -3px; right: -3px; }
 
 /* ============================================================
    الشاشات (الرقم السري + ظرف)
@@ -230,7 +242,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .pin-heart {
   font-size: 17px;
   line-height: 1;
-  color: rgba(217,181,106,0.26);
+  color: #c9ab6d;
   transition: color .25s, text-shadow .25s, transform .25s;
 }
 .pin-box.filled .pin-heart {
@@ -279,7 +291,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .envelope {
   position: relative;
   width: min(540px, 92vw);
-  aspect-ratio: 1.42;
+  aspect-ratio: 1.52;
   margin: 0 auto 22px;
   background: transparent;
   border: none;
@@ -291,7 +303,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .env-back, .env-front, .env-flap, .env-letter { position: absolute; }
 .env-back {
   inset: 0;
-  background: linear-gradient(160deg, #8c1a30, #47091a);
+  background: linear-gradient(160deg, #c02645, #8c1230);
   border-radius: 12px;
   border: 1px solid rgba(243,221,156,0.35);
 }
@@ -327,7 +339,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   background:
     linear-gradient(48deg, transparent 49.7%, rgba(243,221,156,0.30) 50%, transparent 50.3%),
     linear-gradient(-48deg, transparent 49.7%, rgba(243,221,156,0.30) 50%, transparent 50.3%),
-    linear-gradient(180deg, #86182f, #47091a);
+    linear-gradient(180deg, #a81c38, #6d0d24);
   clip-path: polygon(0 20%, 50% 60%, 100% 20%, 100% 95%, 97.5% 100%, 2.5% 100%, 0 95%);
 }
 .env-flap {
@@ -335,7 +347,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   left: 0;
   right: 0;
   height: 62%;
-  background: linear-gradient(180deg, #b01e3a, #7d1428);
+  background: linear-gradient(180deg, #cf2c4e, #9c1834);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   z-index: 4;
   transform-origin: top center;
@@ -346,30 +358,13 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   left: 50%;
   top: 57%;
   transform: translate(-50%, -50%);
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f6e3ac, #d9b56a 55%, #9c742f);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(255,244,200,0.5), inset 0 -6px 12px rgba(120,80,20,0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 82px;
+  height: 82px;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45));
   z-index: 6;
   transition: opacity .4s, transform .4s;
 }
-.env-seal::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(122,18,38,0.5);
-}
-.env-seal span {
-  color: #7a1226;
-  font-size: 30px;
-  line-height: 1;
-  text-shadow: 0 1px 0 rgba(255,255,255,0.35);
-}
+.env-seal svg { width: 100%; height: 100%; display: block; }
 .env-address {
   position: absolute;
   left: 0;
@@ -462,7 +457,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   color: var(--gold);
   font-size: 9px;
   margin: 14px auto 0;
-  width: min(220px, 64%);
+  width: min(190px, 64%);
 }
 .mini-divider span {
   height: 1px;
@@ -495,7 +490,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .hero-title {
   font-size: clamp(34px, 5.6vw, 56px);
   color: var(--cream);
-  line-height: 1.65;
+  line-height: 1.55;
   margin-bottom: 8px;
   text-shadow: 0 2px 22px rgba(214,75,120,0.22);
 }
@@ -529,6 +524,14 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   animation: glowPulse 4s ease-in-out infinite;
 }
 @keyframes glowPulse { 0%,100%{opacity:.6;} 50%{opacity:1;} }
+.hero-frame::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 999px 999px 28px 28px;
+  border: 1px solid rgba(217,181,106,0.45);
+  pointer-events: none;
+}
 .hero-arch {
   aspect-ratio: 3 / 4.1;
   border-radius: 999px 999px 20px 20px;
@@ -542,11 +545,13 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 42%;
   display: block;
   border-radius: 999px 999px 12px 12px;
 }
 .hero-tag {
   position: absolute;
+  z-index: 2;
   bottom: -14px;
   right: 50%;
   transform: translateX(50%);
@@ -570,7 +575,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   width: min(680px, 94vw);
   margin: 0 auto;
   padding: 46px 40px;
-  border-radius: 16px;
+  border-radius: 9px;
   background:
     radial-gradient(500px 340px at 50% 0%, rgba(190,40,70,0.35), transparent 70%),
     linear-gradient(165deg, #76162a, #3d0814);
@@ -582,7 +587,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   position: absolute;
   inset: 9px;
   border: 1px solid rgba(217,181,106,0.18);
-  border-radius: 11px;
+  border-radius: 5px;
   pointer-events: none;
 }
 .corner-rose {
@@ -646,11 +651,14 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   font-size: 12px;
 }
 .pack-icon {
-  font-size: 78px;
-  line-height: 1.15;
+  height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 14px;
   filter: drop-shadow(0 10px 18px rgba(0,0,0,0.55));
 }
+.pack-icon svg { width: 80px; height: 80px; display: block; }
 .pack-label {
   font-family: "Aref Ruqaa", serif;
   color: var(--gold-bright);
@@ -709,7 +717,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 }
 .polaroid img {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 5 / 5.6;
   object-fit: cover;
   display: block;
   border-radius: 2px;
@@ -752,7 +760,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   width: min(820px, 94vw);
   margin: 0 auto;
   padding: 48px 42px 42px;
-  border-radius: 16px;
+  border-radius: 9px;
   background:
     radial-gradient(560px 320px at 50% 0%, rgba(140,31,51,0.30), transparent 70%),
     linear-gradient(180deg, #230c12, #140609);
@@ -765,12 +773,12 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   position: absolute;
   inset: 9px;
   border: 1px solid rgba(217,181,106,0.16);
-  border-radius: 11px;
+  border-radius: 5px;
   pointer-events: none;
 }
 .birthday-heart {
   display: block;
-  font-size: 30px;
+  font-size: 24px;
   line-height: 1;
   margin-bottom: 20px;
   filter: drop-shadow(0 0 12px rgba(255,80,110,0.45));
@@ -797,10 +805,23 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   font-size: clamp(22px, 3.6vw, 28px);
   color: #e5637f;
 }
+.sign-swoosh {
+  width: 200px;
+  max-width: 72%;
+  display: block;
+  margin: 4px auto 0;
+}
 
 /* ----- فخور بيكي ----- */
 .proud { text-align: center; }
 .proud-btn-wrap { display: flex; justify-content: center; padding: 0 10px; }
+.proud-frame {
+  width: min(606px, 94vw);
+  padding: 12px;
+  border: 1px solid rgba(217,181,106,0.35);
+  border-radius: 18px;
+}
+.proud-frame .btn-burgundy { width: 100%; }
 .btn-burgundy {
   width: min(580px, 94vw);
   padding: 20px 34px;
@@ -809,6 +830,8 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   color: #fbeede;
   background: linear-gradient(135deg, #9c2238, var(--burgundy-d));
   border: 1px solid var(--gold);
+  outline: 1px solid rgba(243,221,156,0.35);
+  outline-offset: -7px;
   border-radius: 14px;
   cursor: pointer;
   transition: transform .2s, box-shadow .3s, filter .2s;
@@ -870,9 +893,13 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 .reason-box {
   position: relative;
   width: min(480px, 92vw);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   padding: 42px 34px 30px;
-  border-radius: 14px;
+  border-radius: 9px;
   background:
     radial-gradient(420px 300px at 50% 0%, rgba(190,40,70,0.30), transparent 70%),
     linear-gradient(165deg, #71132a, #38060f);
@@ -885,7 +912,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   position: absolute;
   inset: 9px;
   border: 1px solid rgba(243,221,156,0.30);
-  border-radius: 9px;
+  border-radius: 5px;
   pointer-events: none;
 }
 @keyframes popIn { 0%{transform:scale(.7); opacity:0;} 100%{transform:scale(1); opacity:1;} }
@@ -903,6 +930,7 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
   margin-bottom: 6px;
 }
 .reason-text {
+  width: 100%;
   font-family: "Aref Ruqaa", "Amiri", serif;
   font-size: clamp(23px, 4.6vw, 30px);
   color: #fff3e2;
@@ -955,6 +983,8 @@ h1, h2, .section-title { font-family: "Aref Ruqaa", "El Messiri", "Cairo", serif
 }
 @media (max-width: 520px) {
   .pack-grid { grid-template-columns: 1fr; }
+  .num-line { width: 44px; }
+  .reason-box { aspect-ratio: auto; min-height: 430px; }
   .gate-card { padding: 38px 22px 30px; }
   .pin-boxes { gap: 7px; }
   .pin-box { width: 40px; height: 47px; }
