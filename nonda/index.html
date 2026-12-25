@@ -16,24 +16,39 @@
   <div class="floating" id="floating" aria-hidden="true"></div>
 
   <!-- إطار ذهبي رفيع حول الشاشة -->
-  <div class="gold-frame" aria-hidden="true"></div>
+  <div class="gold-frame" aria-hidden="true">
+    <i class="fc fc-tl">◆</i><i class="fc fc-tr">◆</i><i class="fc fc-bl">◆</i><i class="fc fc-br">◆</i>
+  </div>
 
   <!-- كانتينا الكونفيتي (قلوب وورد) -->
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <!-- ============ ١) شاشة الباسورد ============ -->
+  <!-- ============ ١) شاشة الرقم السري ============ -->
   <section id="gate" class="screen gate">
     <div class="gate-card">
+      <i class="corner c-tl"></i><i class="corner c-tr"></i><i class="corner c-bl"></i><i class="corner c-br"></i>
+      <div class="gate-seal"><span class="gate-seal-heart">♥</span></div>
       <p class="gate-eyebrow">دعوة خاصة</p>
-      <div class="gate-rule" aria-hidden="true"><span></span>❖<span></span></div>
       <h1 class="gate-title">إلى دكتورة ندا</h1>
+      <div class="gate-rule" aria-hidden="true"><span></span>◆<span></span></div>
       <p class="gate-sub">المكان ده معمول ليكي إنتِ وبس.. اكتبي الرقم السري عشان يتفتحلك.</p>
-      <div class="gate-input-wrap">
-        <input id="gateInput" type="password" inputmode="numeric" autocomplete="off"
-               placeholder="الرقم السري" aria-label="الرقم السري" />
+
+      <div class="pin-wrap" id="pinWrap">
+        <input id="gateInput" class="pin-real" type="password" inputmode="numeric"
+               autocomplete="off" maxlength="6" aria-label="الرقم السري" />
+        <div class="pin-boxes" aria-hidden="true">
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+          <span class="pin-box"><span class="pin-heart">♥</span></span>
+        </div>
       </div>
-      <button id="gateBtn" class="btn-gold" type="button">افتحي الدعوة 💌</button>
+
+      <p class="gate-invite">اتفضلي يا نونو.</p>
       <p id="gateError" class="gate-error" role="alert"></p>
+      <button id="gateBtn" class="btn-gold" type="button">افتحي الدعوة</button>
     </div>
   </section>
 
@@ -43,13 +58,19 @@
       <button id="envelopeBtn" class="envelope" type="button" aria-label="افتحي المفاجأة">
         <div class="env-back"></div>
         <div class="env-letter">
-          <span class="env-heart">💌</span>
+          <span class="env-letter-heart">❤️</span>
+          <span class="env-letter-text">عيد ميلاد سعيد</span>
+          <span class="env-letter-cake">🎂</span>
         </div>
         <div class="env-front"></div>
         <div class="env-flap"></div>
+        <div class="env-seal"><span>♥</span></div>
+        <div class="env-address">
+          <span class="env-to">إلى دكتورة ندا..</span>
+          <span class="env-txt">افتحي المفاجأة 💌</span>
+        </div>
       </button>
-      <p class="env-text">إلى دكتورة ندا.. افتحي المفاجأة 💌</p>
-      <p class="env-hint">اضغطي على الظرف 💜</p>
+      <p class="env-hint"><span class="env-chev">⌃</span>اضغطي على الظرف</p>
     </div>
   </section>
 
@@ -58,71 +79,85 @@
 
     <!-- القسم الأول: الواجهة الرئيسية -->
     <header class="hero">
-      <div class="hero-frame">
-        <div class="hero-photo">
-          <!--
-            عشان تحطي صورتكِ أو صورتكُم سوا:
-            استبدلي الـ div اللي تحت بـ <img src="images/hero.jpg" alt="نونو"> و احذفي الكلاس photo-placeholder
-          -->
-          <div class="photo-placeholder">
-            <span class="ph-monogram">ن</span>
-            <span class="ph-sub">نونو ❤</span>
-          </div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">✦ عيد ميلاد سعيد ✦</p>
+          <h1 class="hero-title">
+            كل سنة وإنتِ طيبة يا نونو..<br />
+            <span class="gold-text">يا أحلى دكتورة ندا في الدنيا ❤️</span>
+          </h1>
+          <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+          <p class="hero-text">
+            النهاردة مش يوم عادي، النهاردة اليوم اللي الدنيا نورت فيه بوجودك. حبيت أعملك
+            مكان صغير ليكي لوحدك، يجمع كل الحاجات اللي بتحبيها، ويفكرك دايماً قد إيه إنتِ
+            مميزة وغالية عندي.
+          </p>
         </div>
-        <div class="hero-glow"></div>
+        <div class="hero-frame">
+          <div class="hero-arch">
+            <img src="images/hero.jpg" alt="كعكة عيد ميلاد بالشوكولاتة وسط ورد أحمر" />
+          </div>
+          <span class="hero-tag">دكتورة ندا</span>
+        </div>
       </div>
-
-      <h1 class="hero-title">كل سنة وإنتِ طيبة يا نونو..<br />يا أحلى دكتورة ندا في الدنيا ❤️</h1>
-
-      <p class="hero-text">
-        النهاردة مش يوم عادي، النهاردة اليوم اللي الدنيا نورت فيه بوجودك. حبيت أعملك مكان صغير
-        ليكي لوحدك، يجمع كل الحاجات اللي بتحبيها، ويفكرك دايماً قد إيه إنتِ مميزة وغالية عندي.
-      </p>
-
-      <div class="scroll-cue">انزلي تحت بهدوء ↓</div>
     </header>
-
-    <div class="divider"><span></span>❤<span></span></div>
 
     <!-- القسم الثاني: رسالة من القلب -->
     <section class="letter reveal">
-      <div class="letter-card">
-        <span class="corner-rose">🌹</span>
+      <div class="section-head">
+        <div class="num-badge" aria-hidden="true"><span class="num-line"></span><span class="num-circle">١</span><span class="num-line"></span></div>
         <h2 class="section-title">رسالة من القلب</h2>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      </div>
+      <div class="letter-card">
+        <i class="corner c-tl"></i><i class="corner c-tr"></i><i class="corner c-bl"></i><i class="corner c-br"></i>
+        <span class="corner-rose">🌹</span>
+        <p class="letter-opening">يا نونو يا حبيبتي،</p>
         <p class="letter-text">
-          يا نونو يا حبيبتي، لو هقعد أكتبلك كلام يعبر عن قد إيه أنا فخور بيكي ومبسوط إنك في حياتي،
-          الموقع ده مش هيكفي. أنا أكتر واحد شايف تعبك وسهرك، وعارف قد إيه إنتِ طموحة وبتسعي لحلمك.
-          أنا واثق جداً فيكي، وإن شاء الله قريب أوي هشوفك دكتورة ندا المعيدة في الجامعة، وإنتِ واقفة
-          في المدرج بتشرحي وبتحققي كل اللي نفسك فيه. وعد مني إني هفضل دايماً في ضهرك، أشجعك،
-          وأجيبلك شوكولاتة وبيبسي كل ما تذاكري!
+          لو هقعد أكتبلك كلام يعبر عن قد إيه أنا فخور بيكي ومبسوط إنك في حياتي، الموقع
+          ده مش هيكفي.
+        </p>
+        <p class="letter-text">
+          أنا أكتر واحد شايف تعبك وسهرك، وعارف قد إيه إنتِ طموحة وبتسعي لحلمك. وأنا واثق
+          جداً فيكي، وإن شاء الله قريب أوي هشوفك دكتورة ندا المعيدة في الجامعة، وإنتِ واقفة
+          في المدرج بتشرحي وبتحققي كل اللي نفسك فيه.
+        </p>
+        <p class="letter-text">
+          وعد مني إني هفضل دايماً في ضهرك، أشجعك، وأجيبلك شوكولاتة وبيبسي كل ما تذاكري!
         </p>
         <div class="letter-sign">— زوزو 💌</div>
       </div>
     </section>
 
-    <div class="divider"><span></span>🌹<span></span></div>
-
     <!-- القسم الثالث: روشتة السعادة -->
     <section class="pack reveal">
-      <h2 class="section-title">روشتة السعادة 💊</h2>
-      <p class="section-sub">نونو Starter Pack</p>
+      <div class="section-head">
+        <div class="num-badge" aria-hidden="true"><span class="num-line"></span><span class="num-circle">٢</span><span class="num-line"></span></div>
+        <h2 class="section-title">روشتة السعادة</h2>
+        <p class="section-sub">نونو Starter Pack</p>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      </div>
       <div class="pack-grid">
         <div class="pack-card">
+          <span class="pack-num">٠١</span>
           <div class="pack-icon">🍫</div>
           <p class="pack-label">الشوكولاتة</p>
           <p class="pack-quote">«الوقود الرسمي للمذاكرة وتعديل المزاج.»</p>
         </div>
         <div class="pack-card">
+          <span class="pack-num">٠٢</span>
           <div class="pack-icon">🥤</div>
           <p class="pack-label">البيبسي</p>
           <p class="pack-quote">«مفيش قعدة حلوة ولا أكلة تكمل من غيره.»</p>
         </div>
         <div class="pack-card">
+          <span class="pack-num">٠٣</span>
           <div class="pack-icon">🍦</div>
           <p class="pack-label">آيس كريم شوكولاتة</p>
           <p class="pack-quote">«عشان يحلي الدنيا أكتر ما هي حلوة بيكي.»</p>
         </div>
         <div class="pack-card">
+          <span class="pack-num">٠٤</span>
           <div class="pack-icon">🌹</div>
           <p class="pack-label">الورد الأحمر</p>
           <p class="pack-quote">«بس طبعاً عمره ما هيكون أحلى منك.»</p>
@@ -130,48 +165,45 @@
       </div>
     </section>
 
-    <div class="divider"><span></span>📸<span></span></div>
-
     <!-- القسم الرابع: ألبوم ذكرياتنا -->
     <section class="gallery reveal">
-      <h2 class="section-title">ألبوم ذكرياتنا 📸</h2>
-      <p class="section-sub">وقفي على أي صورة (أو اضغطي عليها) تطلع الكابشن ✨</p>
+      <div class="section-head">
+        <div class="num-badge" aria-hidden="true"><span class="num-line"></span><span class="num-circle">٣</span><span class="num-line"></span></div>
+        <h2 class="section-title">ألبوم ذكرياتنا</h2>
+        <p class="section-sub">قرّبي من أي صورة.. أو اضغطي عليها</p>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      </div>
       <div class="polaroids">
-        <!-- كروت بولارويد — استبدلي الـ div بـ <img src="images/1.jpg"> عشان تحطي صورك -->
         <figure class="polaroid" data-caption="أحلى ضحكة في الدنيا." tabindex="0">
-          <div class="polaroid-photo ph1"></div>
-          <figcaption>أحلى ضحكة في الدنيا.</figcaption>
+          <img src="images/gallery-roses.jpg" alt="باقة ورد أحمر" />
+          <figcaption><span class="cap-heart">♥</span><span class="cap-text">أحلى ضحكة في الدنيا.</span></figcaption>
         </figure>
         <figure class="polaroid" data-caption="اليوم اللي مش هنساه أبداً." tabindex="0">
-          <div class="polaroid-photo ph2"></div>
-          <figcaption>اليوم اللي مش هنساه أبداً.</figcaption>
+          <img src="images/gallery-cola.jpg" alt="مشروبات غازية وشوكولاتة على ضوء الشموع" />
+          <figcaption><span class="cap-heart">♥</span><span class="cap-text">اليوم اللي مش هنساه أبداً.</span></figcaption>
         </figure>
         <figure class="polaroid" data-caption="معاكي إنتِ، كل الأماكن بتبقى أحلى." tabindex="0">
-          <div class="polaroid-photo ph3"></div>
-          <figcaption>معاكي إنتِ، كل الأماكن بتبقى أحلى.</figcaption>
+          <img src="images/gallery-sunset.jpg" alt="غروب على بحيرة وأضواء" />
+          <figcaption><span class="cap-heart">♥</span><span class="cap-text">معاكي إنتِ، كل الأماكن بتبقى أحلى.</span></figcaption>
         </figure>
         <figure class="polaroid" data-caption="قريباً صورة التخرج وإنتِ لابسة الروب يا دكتورة!" tabindex="0">
-          <div class="polaroid-photo ph4"></div>
-          <figcaption>قريباً صورة التخرج وإنتِ لابسة الروب يا دكتورة!</figcaption>
-        </figure>
-        <figure class="polaroid" data-caption="ضحكتك هي أجمل هدية في الدنيا 💝" tabindex="0">
-          <div class="polaroid-photo ph5"></div>
-          <figcaption>ضحكتك هي أجمل هدية في الدنيا 💝</figcaption>
-        </figure>
-        <figure class="polaroid" data-caption="كل لحظة معاكي غالية عليا ❤" tabindex="0">
-          <div class="polaroid-photo ph6"></div>
-          <figcaption>كل لحظة معاكي غالية عليا ❤</figcaption>
+          <img src="images/gallery-graduation.jpg" alt="قبعة تخرج وشهادة وورد أحمر" />
+          <figcaption><span class="cap-heart">♥</span><span class="cap-text">قريباً صورة التخرج وإنتِ لابسة الروب يا دكتورة!</span></figcaption>
         </figure>
       </div>
     </section>
 
-    <div class="divider"><span></span>💌<span></span></div>
-
-    <!-- القسم الإضافي: رسالة عيد الميلاد من زوزو -->
+    <!-- القسم الخامس: ولسه في كلام كتير -->
     <section class="birthday reveal">
+      <div class="section-head">
+        <div class="num-badge" aria-hidden="true"><span class="num-line"></span><span class="num-circle">٤</span><span class="num-line"></span></div>
+        <h2 class="section-title">ولسه في كلام كتير..</h2>
+        <p class="section-sub">في يوم ميلادك</p>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      </div>
       <div class="birthday-card">
-        <span class="corner-rose">🌹</span>
-        <h2 class="section-title">من قلب زوزو 💌</h2>
+        <i class="corner c-tl"></i><i class="corner c-tr"></i><i class="corner c-bl"></i><i class="corner c-br"></i>
+        <span class="birthday-heart">❤️</span>
         <p class="birthday-text">
           هو في كلام كتير عاوز اقولو بس بمناسبة ان النهاردة عيد ميلادك فا ده اليوم الي الدنيا كلها
           فرحت ونروت بيكي وانا اول يوم شوفتيك فيه كان بالنسبالي ولادة جديدة ليا علشان اليوم ده الدنيا
@@ -183,30 +215,34 @@
           وعيوني ونور عيوني ويقلبي النابض ويمراتي وخطيبتي وبنوتي واختي وامي وكل حاجة عندي واغلي حاجة
           عندي والله العظيم ويقمورتي وجميلتي وعسولتي وكتكوتي ومزتي وحلوتي واحلي حاجة فالكون كلو والله❤
         </p>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
         <p class="birthday-lines">
-          بحبيك❤❤<br />
-          وبموت فيكي❤❤<br />
-          وبعشقيك والله العظيم❤❤
+          بحبيك ❤❤<br />
+          وبموت فيكي ❤❤<br />
+          وبعشقيك والله العظيم ❤❤
         </p>
         <div class="birthday-sign">❤ خطيبيك زوزو ❤</div>
       </div>
     </section>
 
-    <div class="divider"><span></span>💜<span></span></div>
-
-    <!-- القسم الخامس: شاشة «فخور بيكي» -->
+    <!-- القسم السادس: فخور بيكي -->
     <section class="proud reveal">
-      <h2 class="section-title">شاشة «فخور بيكي» 💜</h2>
-      <p class="section-sub">كل ضغطة سر جديد ♾️</p>
-      <button id="proudBtn" class="btn-burgundy" type="button">
-        اضغطي هنا عشان تعرفي أنا بحبك ليه ❤️
-      </button>
-      <p id="reasonCount" class="reason-count"></p>
+      <div class="section-head">
+        <div class="num-badge" aria-hidden="true"><span class="num-line"></span><span class="num-circle">٥</span><span class="num-line"></span></div>
+        <h2 class="section-title">فخور بيكي</h2>
+        <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      </div>
+      <div class="proud-btn-wrap">
+        <button id="proudBtn" class="btn-burgundy" type="button">
+          اضغطي هنا عشان تعرفي أنا بحبك ليه ❤️
+        </button>
+      </div>
     </section>
 
     <footer class="footer">
-      <p class="footer-main">صُنع بحب 💜 لـ <strong>دكتورة ندا</strong> من <strong>زوزو</strong></p>
-      <p class="footer-small">عيد ميلاد سعيد يا نونو 🎂 — كل سنة وإنتِ طيبة</p>
+      <div class="footer-line" aria-hidden="true"></div>
+      <div class="mono" aria-hidden="true">ن <span class="mono-heart">❤</span> ز</div>
+      <p class="footer-line-text">كل سنة وإنتِ طيبة يا نونو</p>
     </footer>
 
   </main>
@@ -215,8 +251,11 @@
   <div id="reasonPop" class="reason-pop hidden" role="dialog" aria-modal="true">
     <div class="reason-box">
       <span class="reason-pop-heart">❤️</span>
+      <p id="reasonLabel" class="reason-label"></p>
       <p id="reasonText" class="reason-text"></p>
-      <button id="reasonNext" class="btn-gold small" type="button">سبب تاني 💜</button>
+      <div class="mini-divider" aria-hidden="true"><span></span>◆<span></span></div>
+      <button id="reasonNext" class="btn-burgundy small" type="button">سبب تاني ❤️</button>
+      <p id="reasonCount" class="reason-count"></p>
       <button id="reasonClose" class="reason-close" type="button" aria-label="إغلاق">✕</button>
     </div>
   </div>

@@ -12,6 +12,7 @@
   var gateInput   = document.getElementById("gateInput");
   var gateBtn     = document.getElementById("gateBtn");
   var gateError   = document.getElementById("gateError");
+  var pinWrap     = document.getElementById("pinWrap");
 
   var envelopeScreen = document.getElementById("envelope");
   var envelopeBtn    = document.getElementById("envelopeBtn");
@@ -24,6 +25,7 @@
   var proudBtn    = document.getElementById("proudBtn");
   var reasonPop   = document.getElementById("reasonPop");
   var reasonText  = document.getElementById("reasonText");
+  var reasonLabel = document.getElementById("reasonLabel");
   var reasonNext  = document.getElementById("reasonNext");
   var reasonClose = document.getElementById("reasonClose");
   var reasonCount = document.getElementById("reasonCount");
@@ -37,17 +39,40 @@
     gateInput.blur();
   }
 
+  /* خانات القلوب: كل رقم بيملا قلب */
+  function syncPinBoxes() {
+    var len = gateInput.value.length;
+    document.querySelectorAll(".pin-box").forEach(function (b, i) {
+      b.classList.toggle("filled", i < len);
+    });
+  }
+
+  gateInput.addEventListener("input", function () {
+    gateInput.value = (gateInput.value || "").replace(/[^0-9]/g, "").slice(0, 6);
+    pinWrap.classList.remove("error");
+    syncPinBoxes();
+  });
+
+  function pinError(msg) {
+    gateError.textContent = msg;
+    pinWrap.classList.remove("error");
+    void pinWrap.offsetWidth; // إعادة تشغيل أنيميشن الاهتزاز
+    pinWrap.classList.add("error");
+  }
+
   function tryPassword() {
-    var val = (gateInput.value || "").trim();
+    var val = (gateInput.value || "").replace(/[^0-9]/g, "");
     if (val === PASSWORD) {
       gateError.textContent = "";
+      pinWrap.classList.remove("error");
       openEnvelope();
+    } else if (val.length < 6) {
+      pinError("كمّلي الرقم السري يا نونو 💔");
+      gateInput.focus();
     } else {
-      gateError.textContent = "الرقم السري مش صح، حاولي تاني يا نونو 💔";
+      pinError("الرقم السري مش صح، حاولي تاني يا نونو 💔");
       gateInput.value = "";
-      gateError.classList.remove("shake");
-      void gateError.offsetWidth; // إعادة تشغيل الأنيميشن
-      gateError.classList.add("shake");
+      syncPinBoxes();
       gateInput.focus();
     }
   }
@@ -66,7 +91,7 @@
       burstConfetti();
       revealSite();
       envelopeScreen.classList.add("hidden");
-    }, 650);
+    }, 950);
   });
 
   function revealSite() {
@@ -87,12 +112,12 @@
     canvas.height = window.innerHeight;
   }
 
-  function burstConfetti() {
+  function burstConfetti(small) {
     sizeCanvas();
     canvas.classList.add("active");
     var cx = window.innerWidth / 2;
     var cy = window.innerHeight * 0.42;
-    var count = window.innerWidth < 600 ? 90 : 150;
+    var count = small ? 45 : (window.innerWidth < 600 ? 120 : 190);
     for (var i = 0; i < count; i++) {
       var angle = Math.random() * Math.PI * 2;
       var speed = 4 + Math.random() * 9;
@@ -100,8 +125,8 @@
         x: cx + (Math.random() - 0.5) * 80,
         y: cy + (Math.random() - 0.5) * 40,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 4,
-        size: 16 + Math.random() * 22,
+        vy: Math.sin(angle) * speed - (small ? 2 : 5),
+        size: small ? 12 + Math.random() * 14 : 14 + Math.random() * 22,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.3,
         life: 1,
@@ -116,12 +141,12 @@
     var alive = false;
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
-      p.vy += 0.16;          // جاذبية
+      p.vy += 0.13;          // جاذبية
       p.vx *= 0.99;
       p.x += p.vx;
       p.y += p.vy;
       p.rot += p.vrot;
-      p.life -= 0.006;
+      p.life -= 0.0045;
       if (p.life > 0 && p.y < canvas.height + 40) alive = true;
       else continue;
       ctx.save();
@@ -211,26 +236,28 @@
     "عشان حتى زعلك حلو وبيهمني.",
     "عشان وأنا معاكي بكون في بيتي.",
     "عشان بحب كل حاجة فيكي من عينيك لقلبك.",
-    "عشان روحك الغالية اللي من غيرها الدنيا ملهاش طعم.",
-    "عشان إن شاء الله هنفضل سوا وشايفين بعض دكاترة وناجحين."
+    "عشان روحك الغالية اللي من غيرها الدنيا ملهاش طعم."
   ];
-  var shown = [];
-  var total = 0;
+  var reasonIndex = -1;
 
-  function nextReason() {
-    if (shown.length === REASONS.length) shown = [];
-    var i;
-    do { i = (Math.random() * REASONS.length) | 0; } while (shown.indexOf(i) !== -1);
-    shown.push(i);
-    total++;
-    reasonText.textContent = REASONS[i];
-    reasonCount.textContent = "عرفتي " + total + " من " + REASONS.length + " سبب 😉 (في كتير أكتر)";
-    reasonPop.classList.remove("hidden");
-    // كونفيتي خفيف كل ما تضغطي
-    if (!reduceMotion) burstConfetti();
+  function toArabicNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
   }
 
-  proudBtn.addEventListener("click", nextReason);
+  function nextReason() {
+    reasonIndex = (reasonIndex + 1) % REASONS.length;
+    reasonText.textContent = REASONS[reasonIndex];
+    reasonLabel.textContent = "السبب رقم " + toArabicNum(reasonIndex + 1);
+    reasonCount.textContent = toArabicNum(reasonIndex + 1) + " / " + toArabicNum(REASONS.length);
+    reasonPop.classList.remove("hidden");
+    // كونفيتي خفيف كل ما تضغطي
+    if (!reduceMotion) burstConfetti(true);
+  }
+
+  proudBtn.addEventListener("click", function () {
+    reasonIndex = -1;
+    nextReason();
+  });
   reasonNext.addEventListener("click", nextReason);
   reasonClose.addEventListener("click", function () { reasonPop.classList.add("hidden"); });
   reasonPop.addEventListener("click", function (e) {
